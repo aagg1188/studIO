@@ -11,6 +11,7 @@
   --su-inchiostro: light-dark(#ffffff, #12172b);
   --evidenziatore: light-dark(#ffe066, #7a6410);
   --rosso: light-dark(#b3202c, #ff9da4);
+  --verde: light-dark(#16703a, #7fdca0);
   --margine: light-dark(#f0a3a9, #6b3447);
   --titoli: 'Bricolage Grotesque Variable', sans-serif;
   font: 16px/1.5 'Instrument Sans Variable', system-ui, sans-serif;
@@ -106,17 +107,129 @@ input:focus-visible { border-color: var(--inchiostro); outline-offset: 0; }
 }
 .principale { color: var(--su-inchiostro); background: var(--inchiostro); border: 0; }
 .principale:hover { filter: brightness(1.12); }
-.principale:disabled { opacity: 0.65; cursor: progress; }
+.principale:disabled { opacity: 0.5; cursor: default; }
 .secondario { color: var(--testo); background: var(--foglio); border: 1.5px solid var(--bordo); }
 .errore { margin: 0; color: var(--rosso); font-weight: 600; }
 form > [role='alert']:empty { margin-top: -18px; }
 .piede { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin: 22px 0 0; }
 
-.casa { max-width: 1080px; margin: 0 auto; padding: 24px 20px; }
-.casa header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 56px; }
 .avviso-pagina { padding: 48px 20px; text-align: center; }
+
+/* Colore di copertina di ogni materia */
+.m-inglese { --copertina: #2447c7; }
+.m-latino { --copertina: #a8243b; }
+.m-italiano { --copertina: #6b3fa8; }
+.m-matematica { --copertina: #b2500f; }
+.m-storia { --copertina: #85602a; }
+.m-geografia { --copertina: #0f7490; }
+.m-scienze { --copertina: #3f7a1f; }
+.m-fisica { --copertina: #0d7a5f; }
+.m-arte { --copertina: #a82c86; }
+
+.cornice { max-width: 960px; margin: 0 auto; padding: 0 20px 72px; }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0 48px; }
+.barra .marchio { color: inherit; text-decoration: none; }
+.barra nav { display: flex; gap: 4px; }
+.barra nav a { padding: 10px 14px; border-radius: 8px; text-decoration: none; color: var(--testo); }
+.barra nav a[aria-current] { background: var(--foglio); box-shadow: inset 0 0 0 1px var(--bordo); color: var(--inchiostro); }
+.cornice ul { list-style: none; margin: 0; padding: 0; }
+h2 { font: 700 1.25rem/1.25 var(--titoli); margin: 0; }
+.attesa { color: var(--tenue); padding: 32px 0; }
+.indietro { display: inline-block; padding: 6px 0; margin-bottom: 10px; }
+.indietro::before { content: '← '; }
+
+/* Le materie sono quaderni impilati sul banco */
+.quaderni { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; padding-top: 36px !important; }
+.quaderno {
+  display: grid;
+  align-content: start;
+  aspect-ratio: 4 / 5;
+  padding: 15% 12% 0 20%;
+  text-decoration: none;
+  border-radius: 4px 14px 14px 4px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 9%, transparent 9%) var(--copertina);
+  transition: translate 0.18s ease-out;
+}
+.quaderno:hover { translate: 0 -6px; }
+.etichetta-quaderno {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  font-weight: 400;
+  font-size: 0.9375rem;
+  color: #171d3a;
+  background: #fff;
+  border-radius: 4px;
+}
+.etichetta-quaderno strong { font: 700 1.625rem/1.1 var(--titoli); padding-bottom: 8px; border-bottom: 1.5px solid var(--copertina); margin-bottom: 4px; }
+.vuote { margin-top: 48px; }
+.vuote ul { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; color: var(--tenue); }
+.vuote li::before { content: ''; display: inline-block; width: 10px; height: 14px; margin-right: 8px; border-radius: 1px 3px 3px 1px; background: var(--copertina); vertical-align: -1px; }
+
+.argomento { margin-top: 36px; }
+.argomento ul { margin-top: 12px; border: 1px solid var(--bordo); border-radius: 6px; background: var(--foglio); overflow: hidden; }
+.argomento li + li { border-top: 1px solid var(--bordo); }
+.voce { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 18px 20px; color: inherit; text-decoration: none; font-weight: 400; }
+.voce:hover { background: var(--carta); }
+.voce:focus-visible { outline-offset: -3px; }
+.voce strong { display: block; font-size: 1.0625rem; }
+.tenue { color: var(--tenue); }
+.voto { color: var(--tenue); font-size: 0.875rem; text-align: right; white-space: nowrap; }
+.voto b { color: var(--testo); font: 700 1.25rem var(--titoli); }
+
+.contenuto { max-width: 680px; margin: 0 auto; }
+h1.piccolo { font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem); }
+.contenuto .foglio { margin-top: 20px; }
+.scheda ul { display: grid; gap: 10px; margin-top: 14px; }
+.scheda li { padding-left: 18px; text-indent: -18px; }
+.scheda li::before { content: '–'; display: inline-block; width: 18px; text-indent: 0; color: var(--tenue); }
+.avanzamento { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 20px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+progress { appearance: none; width: 100%; height: 8px; margin-top: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--bordo); }
+progress::-webkit-progress-bar { background: var(--bordo); }
+progress::-webkit-progress-value { background: var(--inchiostro); transition: inline-size 0.25s ease-out; }
+progress::-moz-progress-bar { background: var(--inchiostro); }
+
+.prova { display: block; }
+.etichetta { margin: 0 0 8px; color: var(--tenue); font-weight: 600; }
+.domanda { font-size: 1.5rem; line-height: 1.35; text-wrap: pretty; }
+.vuoto { display: inline-block; width: 3.2em; height: 1em; vertical-align: -0.12em; border-radius: 3px; background: var(--evidenziatore); }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+fieldset { display: grid; gap: 10px; border: 0; margin: 20px 0 0; padding: 0; }
+legend { padding: 0 0 10px; color: var(--tenue); }
+.opzione { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; border: 1.5px solid var(--bordo); border-radius: 8px; background: var(--carta); cursor: pointer; }
+.opzione input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: var(--inchiostro); }
+.opzione b { margin-left: auto; font-size: 0.875rem; }
+.opzione:has(:checked) { border-color: var(--inchiostro); }
+fieldset:disabled .opzione { cursor: default; }
+.opzione.si { border-color: var(--verde); color: var(--verde); }
+.opzione.no { border-color: var(--rosso); color: var(--rosso); }
+.scrivi { display: grid; gap: 8px; margin-top: 20px; font-weight: 400; color: var(--tenue); }
+.scrivi input { color: var(--testo); font-size: 1.125rem; }
+.aiuto, .esito { margin: 18px 0 0; padding: 14px 16px; border-radius: 8px; background: var(--carta); }
+.esito p { margin: 0; }
+.esito p + p { margin-top: 4px; }
+.esito.giusta strong { color: var(--verde); }
+.esito.sbagliata strong { color: var(--rosso); }
+.prova .errore { margin-top: 14px; }
+.azioni { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+a.secondario { display: inline-flex; align-items: center; text-decoration: none; }
+.punteggio { font: 700 3rem/1 var(--titoli); margin: 0; }
+.da-rivedere { margin: 20px 0 0; padding-left: 20px; display: grid; gap: 10px; }
+.da-rivedere strong { color: var(--verde); }
+.dati { margin: 28px 0 0; }
+.dati div { padding: 12px 0; border-bottom: 1px solid var(--bordo); }
+.dati dt { color: var(--tenue); }
+.dati dd { margin: 0; font-weight: 600; font-size: 1.125rem; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 @media (max-width: 460px) {
   .foglio { padding: 28px 20px 24px 36px; }
   .foglio::before { left: 18px; }
+  .quaderni { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .quaderno { padding: 14% 8% 0 15%; }
+  .etichetta-quaderno { padding: 10px; font-size: 0.8125rem; }
+  .etichetta-quaderno strong { font-size: 1.25rem; }
+  .barra { padding-bottom: 32px; }
+  .voce { grid-template-columns: 1fr; gap: 6px; }
+  .voto { text-align: left; }
 }

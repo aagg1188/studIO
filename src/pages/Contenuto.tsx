@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { caricaContenuto, giusta, salvaRisultato, useCarica, type Domanda, type Scheda, type Voce } from '../lib/contenuti'
+import { Testo } from '../lib/Testo'
+import { Attesa } from './Casa'
+
+export function Contenuto({ tipo }: { tipo: Voce['tipo'] }) {
+  const { id = '' } = useParams()
+  const { dati, errore } = useCarica(() => caricaContenuto(id), id)
+  if (dati === undefined) return <Attesa errore={errore} />
+  if (!dati || dati.tipo !== tipo) return <p className="attesa">Questa pagina non c’è. <Link to="/">Torna alle materie</Link></p>
+  return (
+    <div className={`m-${dati.materia} contenuto`}>
+      <Link to={`/materia/${dati.materia}`} className="indietro">{dati.argomento}</Link>
+      <h1 className="piccolo">{dati.titolo}</h1>
+      {tipo === 'quiz' ? <Quiz id={dati.id} domande={dati.dati as Domanda[]} /> : <Presentazione schede={dati.dati as Scheda[]} />}
+    </div>
+  )
+}
+
+function Presentazione({ schede }: { schede: Scheda[] }) {
+  return schede.map((s) => (
+    <section key={s.titolo} className="foglio scheda">
+      <h2>{s.titolo}</h2>
+      <ul>{s.punti.map((p) => <li key={p}><Testo>{p}</Testo></li>)}</ul>
+    </section>
+  ))
+}
+
+function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
+  const [giro, setGiro] = useState(() => domande.map((_, i) => i))
+  const [posto, setPosto] = useState(0)
+  const [sbagliate, setSbagliate] = useState<number[]>([])
+  const [nonSalvato, setNonSalvato] = useState(false)
+  const intero = giro.length === domande.length
+  const finito = posto >= giro.length
+
+  function ricomincia(indici: number[]) {
+    setGiro(indici)
+    setPosto(0)
+    setSbagliate([])
+    setNonSalvato(false)
+  }
+
+  function avanti(corretta: boolean) {
+    const errori = corretta ? sbagliate : [...sbagliate, giro[posto]]
+    setSbagliate(errori)
+    setPosto(posto + 1)
+    // Il ripasso dei soli errori non conta come risultato.
+    if (posto + 1 === giro.length && intero)
+      salvaRisultato({ contenuto: id, punti: giro.length - errori.length, totale: giro.length, sbagliate: errori })
+        .catch(() => setNonSalvato(true))
+  }
+
+  if (finito) {
+    const punti = giro.length - sbagliate.length
+    return (
+      <section className="foglio fine">
+        <p className="punteggio"><mark>{punti}</mark> su {giro.length}</p>
+        <p className="sotto">
+          {sbagliate.length === 0
+            ? 'Tutte giuste.'
+            : sbagliate.length === 1
+              ? 'Una domanda da rivedere: rifalla subito, finché ce l’hai in mente.'
+              : `${sbagliate.length} domande da rivedere: rifalle subito, finché le hai in mente.`}
+        </p>
+        {nonSalvato && <p className="errore" role="alert">Non sono riuscito a salvare il risultato: controlla la connessione.</p>}
+        {sbagliate.length > 0 && (
+          <ol className="da-rivedere">
+            {sbagliate.map((i) => (
+              <li key={i}><Testo>{domande[i].testo}</Testo> <strong>{domande[i].risposte[0]}</strong></li>
+            ))}
+          </ol>
+        )}
+        <p className="azioni">
+          {sbagliate.length > 0 && <button className="principale" onClick={() => ricomincia(sbagliate)}>Ripassa gli errori</button>}
+          <button className="secondario" onClick={() => ricomincia(domande.map((_, i) => i))}>Rifai tutto</button>
+        </p>
+      </section>
+    )
+  }
+
+  return (
+    <>
+      <div className="avanzamento">
+        <span>Domanda {posto + 1} di {giro.length}</span>
+        <span>{posto - sbagliate.length} giuste</span>
+        <progress value={posto} max={giro.length} aria-label="Avanzamento" />
+      </div>
+      <Prova key={`${posto}-${giro[posto]}`} domanda={domande[giro[posto]]} onAvanti={avanti} />
+    </>
+  )
+}
+
+function Prova({ domanda: d, onAvanti }: { domanda: Domanda; onAvanti: (corretta: boolean) => void }) {
+  const [scelta, setScelta] = useState('')
+  const [tentativi, setTentativi] = useState(0)
+  const [aiuto, setAiuto] = useState(false)
+  const [esito, setEsito] = useState<'giusta' | 'sbagliata' | null>(null)
+  const prossima = useRef<HTMLButtonElement>(null)
+  const campo = useRef<HTMLInputElement>(null)
+
+  useEffect(() => { if (esito) prossima.current?.focus() }, [esito])
+  useEffect(() => { campo.current?.focus() }, [])
+
+  function controlla(evento: FormEvent) {
+    evento.preventDefault()
+    if (giusta(d, scelta)) setEsito('giusta')
+    // Chi scrive la risposta ha un secondo tentativo.
+    else if (!d.opzioni && tentativi === 0) {
+      setTentativi(1)
+      campo.current?.select()
+    } else setEsito('sbagliata')
+  }
+
+  return (
+    <form className="foglio prova" onSubmit={controlla}>
+      {d.etichetta && <p className="etichetta"><Testo>{d.etichetta}</Testo></p>}
+      <h2 className="domanda"><Testo>{d.testo}</Testo></h2>
+      {d.traduzione && <p className="sotto"><Testo>{d.traduzione}</Testo></p>}
+      {d.opzioni ? (
+        <fieldset disabled={!!esito}>
+          <legend>{d.consegna ?? 'Scegli la risposta giusta.'}</legend>
+          {d.opzioni.map((o) => (
+            <label key={o} className={`opzione${esito && d.risposte.includes(o) ? ' si' : esito && o === scelta ? ' no' : ''}`}>
+              <input type="radio" name="risposta" value={o} checked={scelta === o} onChange={() => setScelta(o)} />
+              <span>{o}</span>
+              {esito && d.risposte.includes(o) && <b>Giusta</b>}
+              {esito && !d.risposte.includes(o) && o === scelta && <b>La tua</b>}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <label className="scrivi">
+          <span>{d.consegna ?? 'Scrivi la risposta.'}</span>
+          <input
+            ref={campo} value={scelta} onChange={(e) => setScelta(e.target.value)} disabled={!!esito}
+            autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          />
+        </label>
+      )}
+      <div aria-live="polite">
+        {!esito && tentativi > 0 && <p className="errore">Non ancora. Hai un altro tentativo.</p>}
+        {aiuto && !esito && d.aiuto && <p className="aiuto"><Testo>{d.aiuto}</Testo></p>}
+        {esito && (
+          <div className={`esito ${esito}`}>
+            <p><strong>{esito === 'giusta' ? 'Giusto!' : <>La risposta è: {d.risposte[0]}</>}</strong></p>
+            {d.spiegazione && <p><Testo>{d.spiegazione}</Testo></p>}
+          </div>
+        )}
+      </div>
+      <p className="azioni">
+        {esito ? (
+          <button ref={prossima} type="button" className="principale" onClick={() => onAvanti(esito === 'giusta')}>Avanti</button>
+        ) : (
+          <>
+            <button className="principale" disabled={!scelta.trim()}>Controlla</button>
+            {d.aiuto && !aiuto && <button type="button" className="secondario" onClick={() => setAiuto(true)}>Aiuto</button>}
+            <button type="button" className="secondario" onClick={() => setEsito('sbagliata')}>Mostra soluzione</button>
+          </>
+        )}
+      </p>
+    </form>
+  )
+}

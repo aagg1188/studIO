@@ -7,7 +7,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ConSessione, useSessione } from './lib/sessione'
 import { configurato } from './lib/supabase'
 import { Entra, NuovaPassword, Recupera, Registrati } from './pages/Accesso'
-import { Casa } from './pages/Casa'
+import { Account, Cornice, Materie, PaginaMateria } from './pages/Casa'
+import { Contenuto } from './pages/Contenuto'
 
 function SoloOspiti({ children }: { children: ReactNode }) {
   return useSessione().sessione ? <Navigate to="/" replace /> : children
@@ -19,7 +20,13 @@ function App() {
   if (!pronta) return null
   return (
     <Routes>
-      <Route path="/" element={sessione ? <Casa sessione={sessione} /> : <Navigate to="/entra" replace />} />
+      <Route element={sessione ? <Cornice /> : <Navigate to="/entra" replace />}>
+        <Route path="/" element={<Materie />} />
+        <Route path="/materia/:slug" element={<PaginaMateria />} />
+        <Route path="/quiz/:id" element={<Contenuto tipo="quiz" />} />
+        <Route path="/presentazione/:id" element={<Contenuto tipo="presentazione" />} />
+        {sessione && <Route path="/account" element={<Account sessione={sessione} />} />}
+      </Route>
       <Route path="/entra" element={<SoloOspiti><Entra /></SoloOspiti>} />
       <Route path="/registrati" element={<SoloOspiti><Registrati /></SoloOspiti>} />
       <Route path="/recupera" element={<SoloOspiti><Recupera /></SoloOspiti>} />
