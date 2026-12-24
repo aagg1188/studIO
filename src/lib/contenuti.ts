@@ -40,11 +40,11 @@ export async function caricaIndice() {
 export async function caricaContenuto(id: string) {
   const { data, error } = await supabase
     .from('contenuti')
-    .select('id, materia, argomento, tipo, titolo, descrizione, quanti, dati')
+    .select('id, materia, argomento, tipo, titolo, descrizione, quanti, dati, materie(nome)')
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
-  return data as (Voce & { dati: unknown }) | null
+  return data as unknown as (Voce & { dati: unknown; materie: { nome: string } }) | null
 }
 
 export async function salvaRisultato(r: Omit<Risultato, 'finito_il'>) {

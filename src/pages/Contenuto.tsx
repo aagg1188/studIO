@@ -1,8 +1,10 @@
+import { Check, Lightbulb, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { caricaContenuto, giusta, postoSalvato, salvaPosto, salvaRisultato, useCarica, type Domanda, type Scheda, type Voce } from '../lib/contenuti'
 import { Testo } from '../lib/Testo'
 import { useSessione } from '../lib/sessione'
+import { Testata } from '../lib/Testata'
 import { Attesa } from './Casa'
 
 export function Contenuto({ tipo }: { tipo: Voce['tipo'] }) {
@@ -11,17 +13,19 @@ export function Contenuto({ tipo }: { tipo: Voce['tipo'] }) {
   if (dati === undefined) return <Attesa errore={errore} />
   if (!dati || dati.tipo !== tipo) return <p className="attesa">Questa pagina non c’è. <Link to="/">Torna alle materie</Link></p>
   return (
-    <div className={`m-${dati.materia} contenuto`}>
-      <Link to={`/materia/${dati.materia}`} className="indietro">{dati.argomento}</Link>
-      <h1 className="piccolo">{dati.titolo}</h1>
+    <main className={`m-${dati.materia} pagina contenuto`}>
+      <Testata
+        verso={`/materia/${dati.materia}`} indietro={dati.materie.nome} titolo={<h1>{dati.titolo}</h1>}
+        sotto={`${dati.materie.nome} · ${dati.quanti} ${tipo === 'quiz' ? 'domande' : 'schede'}`}
+      />
       {tipo === 'quiz' ? <Quiz id={dati.id} domande={dati.dati as Domanda[]} /> : <Presentazione schede={dati.dati as Scheda[]} />}
-    </div>
+    </main>
   )
 }
 
 function Presentazione({ schede }: { schede: Scheda[] }) {
   return schede.map((s) => (
-    <section key={s.titolo} className="foglio scheda">
+    <section key={s.titolo} className="carta scheda">
       <h2>{s.titolo}</h2>
       {s.punti.length === 1
         ? <p><Testo>{s.punti[0]}</Testo></p>
@@ -64,8 +68,8 @@ function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
   if (finito) {
     const punti = giro.length - sbagliate.length
     return (
-      <section className="foglio fine">
-        <p className="punteggio"><mark>{punti}</mark> su {giro.length}</p>
+      <section className="carta fine">
+        <p className="punteggio"><b>{punti}</b> su {giro.length}</p>
         <p className="sotto">
           {sbagliate.length === 0
             ? 'Tutte giuste.'
@@ -93,18 +97,21 @@ function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
     <>
       <div className="avanzamento">
         <span>Domanda {posto + 1} di {giro.length}</span>
-        <span>{posto - sbagliate.length} {posto - sbagliate.length === 1 ? 'giusta' : 'giuste'}</span>
+        <b>Punti: {posto - sbagliate.length}</b>
         <progress value={posto} max={giro.length} aria-label="Avanzamento" />
       </div>
-      {intero && posto > 0 && (
-        <button className="ricomincia" onClick={() => ricomincia(giro)}>Ricomincia da capo</button>
+      {intero && (posto > 0 || ripreso) && (
+        <div className="sopra-domanda">
+          {ripreso && posto === ripreso.posto && <span className="pillola oro">Continua da dove eri</span>}
+          {posto > 0 && <button className="pillola" onClick={() => ricomincia(giro)}>Ricomincia</button>}
+        </div>
       )}
-      <Prova key={`${posto}-${giro[posto]}`} domanda={domande[giro[posto]]} onAvanti={avanti} />
+      <Prova key={`${posto}-${giro[posto]}`} numero={posto + 1} ultima={posto + 1 === giro.length} domanda={domande[giro[posto]]} onAvanti={avanti} />
     </>
   )
 }
 
-function Prova({ domanda: d, onAvanti }: { domanda: Domanda; onAvanti: (corretta: boolean) => void }) {
+function Prova({ domanda: d, numero, ultima, onAvanti }: { domanda: Domanda; numero: number; ultima: boolean; onAvanti: (corretta: boolean) => void }) {
   const [scelta, setScelta] = useState('')
   const [tentativi, setTentativi] = useState(0)
   const [aiuto, setAiuto] = useState(false)
@@ -126,44 +133,49 @@ function Prova({ domanda: d, onAvanti }: { domanda: Domanda; onAvanti: (corretta
   }
 
   return (
-    <form className="foglio prova" onSubmit={controlla}>
-      {d.etichetta && <p className="etichetta"><Testo>{d.etichetta}</Testo></p>}
+    <form className="carta prova" onSubmit={controlla}>
+      <div className="capo">
+        <span className="numero" aria-hidden="true">{numero}</span>
+        {d.etichetta && <p className="etichetta"><Testo>{d.etichetta}</Testo></p>}
+      </div>
       <h2 className="domanda"><Testo>{d.testo}</Testo></h2>
       {d.traduzione && <p className="sotto"><Testo>{d.traduzione}</Testo></p>}
       {d.opzioni ? (
         <fieldset disabled={!!esito}>
           <legend>{d.consegna ?? 'Scegli la risposta giusta.'}</legend>
-          {d.opzioni.map((o) => (
+          <div className="scelte">{d.opzioni.map((o, i) => (
             <label key={o} className={`opzione${esito && d.risposte.includes(o) ? ' si' : esito && o === scelta ? ' no' : ''}`}>
               <input type="radio" name="risposta" value={o} checked={scelta === o} onChange={() => setScelta(o)} />
+              <span className="lettera" aria-hidden="true">{'ABCDEFGH'[i]}</span>
               <span>{o}</span>
-              {esito && d.risposte.includes(o) && <b>Giusta</b>}
-              {esito && !d.risposte.includes(o) && o === scelta && <b>La tua</b>}
+              {esito && d.risposte.includes(o) && <Check role="img" aria-label="Giusta" />}
+              {esito && !d.risposte.includes(o) && o === scelta && <X role="img" aria-label="La tua risposta" />}
             </label>
-          ))}
+          ))}</div>
         </fieldset>
       ) : (
         <label className="scrivi">
           <span>{d.consegna ?? 'Scrivi la risposta.'}</span>
-          <input
+          <div><input
             ref={campo} value={scelta} onChange={(e) => setScelta(e.target.value)} disabled={!!esito}
-            autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          />
+            placeholder="Scrivi qui la risposta" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          /></div>
         </label>
       )}
       <div aria-live="polite">
         {!esito && tentativi > 0 && <p className="errore">Non ancora. Hai un altro tentativo.</p>}
-        {aiuto && !esito && d.aiuto && <p className="aiuto"><Testo>{d.aiuto}</Testo></p>}
+        {aiuto && !esito && d.aiuto && <p className="aiuto"><Lightbulb aria-hidden /><Testo>{d.aiuto}</Testo></p>}
         {esito && (
           <div className={`esito ${esito}`}>
-            <p><strong>{esito === 'giusta' ? 'Giusto!' : <>La risposta è: {d.risposte[0]}</>}</strong></p>
+            <p className="verdetto"><span>{esito === 'giusta' ? <Check aria-hidden /> : <X aria-hidden />}</span>{esito === 'giusta' ? 'Giusto!' : 'Soluzione'}</p>
+            <p className="soluzione">{d.risposte[0]}</p>
             {d.spiegazione && <p><Testo>{d.spiegazione}</Testo></p>}
           </div>
         )}
       </div>
       <p className="azioni">
         {esito ? (
-          <button ref={prossima} type="button" className="principale" onClick={() => onAvanti(esito === 'giusta')}>Avanti</button>
+          <button ref={prossima} type="button" className="principale" onClick={() => onAvanti(esito === 'giusta')}>{ultima ? 'Vedi il risultato' : 'Avanti'}</button>
         ) : (
           <>
             <button className="principale" disabled={!scelta.trim()}>Controlla</button>

@@ -1,5 +1,8 @@
 import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/newsreader'
+import '@fontsource-variable/newsreader/wght-italic.css'
+import '@fontsource-variable/public-sans'
+import '@fontsource-variable/public-sans/wght-italic.css'
 import './stile.css'
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,12 +26,13 @@ function App() {
     <Routes>
       <Route element={sessione ? <Cornice /> : <Navigate to="/entra" replace />}>
         <Route path="/" element={<Materie />} />
+        <Route path="/materie" element={<Materie scorri />} />
         <Route path="/materia/:slug" element={<PaginaMateria />} />
-        <Route path="/quiz/:id" element={<Contenuto tipo="quiz" />} />
-        <Route path="/presentazione/:id" element={<Contenuto tipo="presentazione" />} />
         <Route path="/account" element={<Account />} />
         <Route path="/amici" element={<Amici />} />
       </Route>
+      <Route path="/quiz/:id" element={sessione ? <Contenuto tipo="quiz" /> : <Navigate to="/entra" replace />} />
+      <Route path="/presentazione/:id" element={sessione ? <Contenuto tipo="presentazione" /> : <Navigate to="/entra" replace />} />
       <Route path="/entra" element={<SoloOspiti><Entra /></SoloOspiti>} />
       <Route path="/registrati" element={<SoloOspiti><Registrati /></SoloOspiti>} />
       <Route path="/nuova-password" element={sessione ? <NuovaPassword /> : <Navigate to="/entra" replace />} />

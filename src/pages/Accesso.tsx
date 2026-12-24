@@ -1,19 +1,17 @@
 import { useId, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { cambiaPassword, entra, ErroreAccesso, normalizza, registrati, USERNAME } from '../lib/accesso'
+import { Riquadro } from '../lib/Testata'
 
-function Foglio({ titolo, sotto, children }: { titolo: ReactNode; sotto: ReactNode; children?: ReactNode }) {
+function Foglio({ titolo, sotto, children }: { titolo: string; sotto: string; children?: ReactNode }) {
   return (
     <main className="copertina">
       <div className="marchio">
         <img src="/icon.svg" alt="" width="36" height="36" />
         Studio
       </div>
-      <section className="foglio">
-        <h1>{titolo}</h1>
-        <p className="sotto">{sotto}</p>
-        {children}
-      </section>
+      <Riquadro titolo={titolo}>{sotto}</Riquadro>
+      <section className="carta modulo">{children}</section>
     </main>
   )
 }
@@ -72,7 +70,7 @@ const campoUsername = { etichetta: 'Username', name: 'username', autoComplete: '
 export function Entra() {
   const { onSubmit, attesa, errore } = useInvio((d) => entra(d.username, d.password))
   return (
-    <Foglio titolo={<>Si torna <mark>a studiare</mark></>} sotto="Entra con il tuo username.">
+    <Foglio titolo="Log in" sotto="Entra con il tuo username.">
       <form onSubmit={onSubmit}>
         <Campo {...campoUsername} />
         <CampoPassword etichetta="Password" name="password" autoComplete="current-password" />
@@ -80,7 +78,7 @@ export function Entra() {
         <button className="principale" disabled={attesa}>{attesa ? 'Un attimo…' : 'Entra'}</button>
       </form>
       <p className="piede"><Link to="/registrati">Crea un account</Link></p>
-      <p className="nota">Password dimenticata? Chiedine una nuova a chi ti ha invitato.</p>
+      <p className="sotto">Password dimenticata? Chiedine una nuova a chi ti ha invitato.</p>
     </Foglio>
   )
 }
@@ -88,7 +86,7 @@ export function Entra() {
 export function Registrati() {
   const { onSubmit, attesa, errore } = useInvio((d) => registrati(d.username, d.password))
   return (
-    <Foglio titolo={<>Crea il <mark>tuo account</mark></>} sotto="Bastano uno username e una password.">
+    <Foglio titolo="Crea account" sotto="Bastano uno username e una password.">
       <form onSubmit={onSubmit}>
         <Campo
           {...campoUsername}
@@ -115,7 +113,7 @@ export function NuovaPassword() {
     vai('/', { replace: true })
   })
   return (
-    <Foglio titolo={<>Scegli una <mark>nuova password</mark></>} sotto="La userai dal prossimo accesso.">
+    <Foglio titolo="Nuova password" sotto="La userai dal prossimo accesso.">
       <form onSubmit={onSubmit}>
         <CampoPassword etichetta="Nuova password" name="password" autoComplete="new-password" minLength={8} aiuto="Almeno 8 caratteri." autoFocus />
         <Errore testo={errore} />
