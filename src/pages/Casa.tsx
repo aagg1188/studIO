@@ -1,16 +1,19 @@
-import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
-import { caricaIndice, useCarica, type Risultato, type Voce } from '../lib/contenuti'
+import { sonoGestore } from '../lib/accesso'
+import { caricaIndice, postoSalvato, useCarica, type Risultato, type Voce } from '../lib/contenuti'
+import { useSessione } from '../lib/sessione'
 import { supabase } from '../lib/supabase'
 
 export function Cornice() {
+  const { dati: gestore } = useCarica(sonoGestore, 'gestore')
   return (
     <div className="cornice">
       <header className="barra">
         <Link to="/" className="marchio"><img src="/icon.svg" alt="" width="36" height="36" />Studio</Link>
         <nav>
           <NavLink to="/" end>Materie</NavLink>
+          {gestore && <NavLink to="/amici">Amici</NavLink>}
           <NavLink to="/account">Account</NavLink>
         </nav>
       </header>
@@ -83,6 +86,7 @@ export function Materie() {
 
 export function PaginaMateria() {
   const { slug } = useParams()
+  const utente = useSessione().sessione?.user.id ?? ''
   const { dati, errore } = useCarica(caricaIndice, 'indice')
   if (!dati) return <Attesa errore={errore} />
   const materia = dati.materie.find((m) => m.slug === slug)
@@ -103,12 +107,14 @@ export function PaginaMateria() {
           <ul>
             {voci.map((v) => {
               const r = fatti.get(v.id)
+              const posto = postoSalvato(utente, v.id, v.quanti)?.posto
               return (
                 <li key={v.id}>
                   <Link to={`/${v.tipo}/${v.id}`} className="voce">
                     <span>
                       <strong>{v.titolo}</strong>
                       <span className="tenue">{v.descrizione}</span>
+                      {posto && <span className="continua">Continua dalla domanda {posto + 1}</span>}
                     </span>
                     <span className="voto">
                       {r ? <><b>{r.punti}/{r.totale}</b> migliore</> : <><b>{v.quanti}</b> {v.tipo === 'quiz' ? (v.quanti === 1 ? 'domanda' : 'domande') : v.quanti === 1 ? 'scheda' : 'schede'}</>}
@@ -124,18 +130,18 @@ export function PaginaMateria() {
   )
 }
 
-export function Account({ sessione }: { sessione: Session }) {
+export function Account() {
+  const id = useSessione().sessione?.user.id
   const [username, setUsername] = useState('')
   useEffect(() => {
-    supabase.from('profiles').select('username').eq('id', sessione.user.id).single()
+    supabase.from('profiles').select('username').eq('id', id).single()
       .then(({ data }) => setUsername(data?.username ?? ''))
-  }, [sessione.user.id])
+  }, [id])
   return (
     <>
       <h1>Il tuo <mark>account</mark></h1>
       <dl className="dati">
         <div><dt>Username</dt><dd>{username || '…'}</dd></div>
-        <div><dt>Email</dt><dd>{sessione.user.email}</dd></div>
       </dl>
       <p className="azioni">
         <Link to="/nuova-password" className="secondario">Cambia password</Link>

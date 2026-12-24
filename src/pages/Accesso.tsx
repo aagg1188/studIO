@@ -1,7 +1,6 @@
 import { useId, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { cambiaPassword, entra, ErroreAccesso, normalizza, recupera, registrati, USERNAME } from '../lib/accesso'
-import { useSessione } from '../lib/sessione'
+import { cambiaPassword, entra, ErroreAccesso, normalizza, registrati, USERNAME } from '../lib/accesso'
 
 function Foglio({ titolo, sotto, children }: { titolo: ReactNode; sotto: ReactNode; children?: ReactNode }) {
   return (
@@ -32,7 +31,7 @@ function Campo({ etichetta, aiuto, ...input }: CampoProps) {
   )
 }
 
-function CampoPassword(props: CampoProps) {
+export function CampoPassword(props: CampoProps) {
   const [visibile, setVisibile] = useState(false)
   return (
     <div className="con-occhio">
@@ -45,7 +44,7 @@ function CampoPassword(props: CampoProps) {
 }
 
 /** Gestisce invio, attesa ed errore di un modulo. */
-function useInvio(azione: (dati: Record<string, string>) => Promise<void>) {
+export function useInvio(azione: (dati: Record<string, string>) => Promise<void>) {
   const [errore, setErrore] = useState('')
   const [attesa, setAttesa] = useState(false)
   async function onSubmit(evento: FormEvent<HTMLFormElement>) {
@@ -64,56 +63,42 @@ function useInvio(azione: (dati: Record<string, string>) => Promise<void>) {
   return { onSubmit, attesa, errore }
 }
 
-const Errore = ({ testo }: { testo: string }) => (
+export const Errore = ({ testo }: { testo: string }) => (
   <div role="alert">{testo && <p className="errore">{testo}</p>}</div>
 )
 
+const campoUsername = { etichetta: 'Username', name: 'username', autoComplete: 'username', autoCapitalize: 'none', spellCheck: false, autoFocus: true }
+
 export function Entra() {
-  const { onSubmit, attesa, errore } = useInvio((d) => entra(d.chi, d.password))
+  const { onSubmit, attesa, errore } = useInvio((d) => entra(d.username, d.password))
   return (
-    <Foglio titolo={<>Si torna <mark>a studiare</mark></>} sotto="Entra con il tuo username o la tua email.">
+    <Foglio titolo={<>Si torna <mark>a studiare</mark></>} sotto="Entra con il tuo username.">
       <form onSubmit={onSubmit}>
-        <Campo etichetta="Username o email" name="chi" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
+        <Campo {...campoUsername} />
         <CampoPassword etichetta="Password" name="password" autoComplete="current-password" />
         <Errore testo={errore} />
         <button className="principale" disabled={attesa}>{attesa ? 'Un attimo…' : 'Entra'}</button>
       </form>
-      <p className="piede">
-        <Link to="/recupera">Password dimenticata?</Link>
-        <Link to="/registrati">Crea un account</Link>
-      </p>
+      <p className="piede"><Link to="/registrati">Crea un account</Link></p>
+      <p className="nota">Password dimenticata? Chiedine una nuova a chi ti ha invitato.</p>
     </Foglio>
   )
 }
 
 export function Registrati() {
-  const [inviataA, setInviataA] = useState('')
-  const { onSubmit, attesa, errore } = useInvio(async (d) => {
-    if (await registrati(d.username, d.email, d.password)) setInviataA(d.email)
-  })
-  if (inviataA)
-    return (
-      <Foglio
-        titolo={<>Controlla <mark>la posta</mark></>}
-        sotto={<>Abbiamo scritto a <strong>{inviataA}</strong>. Apri il link nell’email per attivare l’account. Se hai già un account con questa email, entra con quello.</>}
-      >
-        <p className="piede"><Link to="/entra">Torna all’accesso</Link></p>
-      </Foglio>
-    )
+  const { onSubmit, attesa, errore } = useInvio((d) => registrati(d.username, d.password))
   return (
-    <Foglio titolo={<>Crea il <mark>tuo account</mark></>} sotto="Bastano uno username, un’email e una password.">
+    <Foglio titolo={<>Crea il <mark>tuo account</mark></>} sotto="Bastano uno username e una password.">
       <form onSubmit={onSubmit}>
         <Campo
-          etichetta="Username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          {...campoUsername}
           aiuto="Da 3 a 20 caratteri: lettere, numeri, punto e trattino basso."
           onChange={(e) =>
             e.target.setCustomValidity(
               USERNAME.test(normalizza(e.target.value)) ? '' : 'Usa da 3 a 20 caratteri: lettere, numeri, punto e trattino basso.',
             )
           }
-          autoFocus
         />
-        <Campo etichetta="Email" name="email" type="email" autoComplete="email" aiuto="Serve solo per confermare l’account e recuperare la password." />
         <CampoPassword etichetta="Password" name="password" autoComplete="new-password" minLength={8} aiuto="Almeno 8 caratteri." />
         <Errore testo={errore} />
         <button className="principale" disabled={attesa}>{attesa ? 'Un attimo…' : 'Crea account'}</button>
@@ -123,46 +108,12 @@ export function Registrati() {
   )
 }
 
-export function Recupera() {
-  const [inviata, setInviata] = useState(false)
-  const { onSubmit, attesa, errore } = useInvio(async (d) => {
-    await recupera(d.chi)
-    setInviata(true)
-  })
-  if (inviata)
-    return (
-      <Foglio
-        titolo={<>Controlla <mark>la posta</mark></>}
-        sotto="Se l’account esiste, riceverai un’email con il link per scegliere una nuova password."
-      >
-        <p className="piede"><Link to="/entra">Torna all’accesso</Link></p>
-      </Foglio>
-    )
-  return (
-    <Foglio titolo={<>Recupera <mark>la password</mark></>} sotto="Ti mandiamo un link all’email del tuo account.">
-      <form onSubmit={onSubmit}>
-        <Campo etichetta="Username o email" name="chi" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
-        <Errore testo={errore} />
-        <button className="principale" disabled={attesa}>{attesa ? 'Un attimo…' : 'Mandami il link'}</button>
-      </form>
-      <p className="piede"><Link to="/entra">Torna all’accesso</Link></p>
-    </Foglio>
-  )
-}
-
 export function NuovaPassword() {
-  const { sessione } = useSessione()
   const vai = useNavigate()
   const { onSubmit, attesa, errore } = useInvio(async (d) => {
     await cambiaPassword(d.password)
     vai('/', { replace: true })
   })
-  if (!sessione)
-    return (
-      <Foglio titolo={<>Link <mark>scaduto</mark></>} sotto="Questo link non è più valido o è già stato usato.">
-        <p className="piede"><Link to="/recupera">Chiedine uno nuovo</Link></p>
-      </Foglio>
-    )
   return (
     <Foglio titolo={<>Scegli una <mark>nuova password</mark></>} sotto="La userai dal prossimo accesso.">
       <form onSubmit={onSubmit}>
@@ -170,6 +121,7 @@ export function NuovaPassword() {
         <Errore testo={errore} />
         <button className="principale" disabled={attesa}>{attesa ? 'Un attimo…' : 'Salva password'}</button>
       </form>
+      <p className="piede"><Link to="/account">Torna all’account</Link></p>
     </Foglio>
   )
 }

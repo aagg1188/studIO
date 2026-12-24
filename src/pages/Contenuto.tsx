@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { caricaContenuto, giusta, salvaRisultato, useCarica, type Domanda, type Scheda, type Voce } from '../lib/contenuti'
+import { caricaContenuto, giusta, postoSalvato, salvaPosto, salvaRisultato, useCarica, type Domanda, type Scheda, type Voce } from '../lib/contenuti'
 import { Testo } from '../lib/Testo'
+import { useSessione } from '../lib/sessione'
 import { Attesa } from './Casa'
 
 export function Contenuto({ tipo }: { tipo: Voce['tipo'] }) {
@@ -22,20 +23,25 @@ function Presentazione({ schede }: { schede: Scheda[] }) {
   return schede.map((s) => (
     <section key={s.titolo} className="foglio scheda">
       <h2>{s.titolo}</h2>
-      <ul>{s.punti.map((p) => <li key={p}><Testo>{p}</Testo></li>)}</ul>
+      {s.punti.length === 1
+        ? <p><Testo>{s.punti[0]}</Testo></p>
+        : <ul>{s.punti.map((p) => <li key={p}><Testo>{p}</Testo></li>)}</ul>}
     </section>
   ))
 }
 
 function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
   const [giro, setGiro] = useState(() => domande.map((_, i) => i))
-  const [posto, setPosto] = useState(0)
-  const [sbagliate, setSbagliate] = useState<number[]>([])
+  const utente = useSessione().sessione?.user.id ?? ''
+  const [ripreso] = useState(() => postoSalvato(utente, id, domande.length))
+  const [posto, setPosto] = useState(ripreso?.posto ?? 0)
+  const [sbagliate, setSbagliate] = useState(ripreso?.sbagliate ?? [])
   const [nonSalvato, setNonSalvato] = useState(false)
   const intero = giro.length === domande.length
   const finito = posto >= giro.length
 
   function ricomincia(indici: number[]) {
+    salvaPosto(utente, id, null)
     setGiro(indici)
     setPosto(0)
     setSbagliate([])
@@ -46,8 +52,11 @@ function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
     const errori = corretta ? sbagliate : [...sbagliate, giro[posto]]
     setSbagliate(errori)
     setPosto(posto + 1)
-    // Il ripasso dei soli errori non conta come risultato.
-    if (posto + 1 === giro.length && intero)
+    // Il ripasso dei soli errori non conta come risultato e non va ripreso.
+    if (!intero) return
+    const ultima = posto + 1 === giro.length
+    salvaPosto(utente, id, ultima ? null : { posto: posto + 1, sbagliate: errori })
+    if (ultima)
       salvaRisultato({ contenuto: id, punti: giro.length - errori.length, totale: giro.length, sbagliate: errori })
         .catch(() => setNonSalvato(true))
   }
@@ -84,9 +93,12 @@ function Quiz({ id, domande }: { id: string; domande: Domanda[] }) {
     <>
       <div className="avanzamento">
         <span>Domanda {posto + 1} di {giro.length}</span>
-        <span>{posto - sbagliate.length} giuste</span>
+        <span>{posto - sbagliate.length} {posto - sbagliate.length === 1 ? 'giusta' : 'giuste'}</span>
         <progress value={posto} max={giro.length} aria-label="Avanzamento" />
       </div>
+      {intero && posto > 0 && (
+        <button className="ricomincia" onClick={() => ricomincia(giro)}>Ricomincia da capo</button>
+      )}
       <Prova key={`${posto}-${giro[posto]}`} domanda={domande[giro[posto]]} onAvanti={avanti} />
     </>
   )

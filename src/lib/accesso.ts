@@ -2,16 +2,10 @@ import { supabase } from './supabase'
 
 const MESSAGGI: Record<string, string> = {
   invalid_credentials: 'Username o password non corretti.',
-  email_not_confirmed: 'Devi prima confermare la tua email: apri il link che ti abbiamo mandato.',
   troppi_tentativi: 'Troppi tentativi. Aspetta 15 minuti e riprova.',
   over_request_rate_limit: 'Troppi tentativi. Aspetta qualche minuto e riprova.',
-  over_email_send_rate_limit: 'Abbiamo mandato troppe email in poco tempo. Riprova più tardi.',
-  email_address_not_authorized: "L'invio delle email non è ancora attivo per questo indirizzo.",
-  email_address_invalid: 'Questa email non sembra valida.',
-  validation_failed: 'Questa email non sembra valida.',
   weak_password: 'Password troppo semplice: usa almeno 8 caratteri.',
   same_password: 'Scegli una password diversa da quella attuale.',
-  user_already_exists: 'Esiste già un account con questa email.',
   username_preso: 'Questo username è già preso: provane un altro.',
 }
 
@@ -31,46 +25,29 @@ async function chiama(corpo: Record<string, string>) {
   return data
 }
 
-export async function entra(chi: string, password: string) {
-  if (chi.includes('@')) {
-    const { error } = await supabase.auth.signInWithPassword({ email: chi.trim(), password })
-    if (error) throw new ErroreAccesso(error.code)
-    return
-  }
-  const { sessione } = await chiama({ azione: 'entra', username: normalizza(chi), password })
+async function apriSessione(azione: 'entra' | 'registrati', username: string, password: string) {
+  const { sessione } = await chiama({ azione, username: normalizza(username), password })
   const { error } = await supabase.auth.setSession(sessione)
   if (error) throw new ErroreAccesso(error.code)
 }
 
-export async function usernameLibero(username: string) {
-  const { data, error } = await supabase.rpc('username_libero', { nome: normalizza(username) })
-  if (error) throw new ErroreAccesso()
-  return data as boolean
-}
-
-/** Restituisce true se serve ancora confermare l'email. */
-export async function registrati(username: string, email: string, password: string) {
-  if (!(await usernameLibero(username))) throw new ErroreAccesso('username_preso')
-  const { data, error } = await supabase.auth.signUp({
-    email: email.trim(),
-    password,
-    options: { data: { username: normalizza(username) }, emailRedirectTo: `${location.origin}/` },
-  })
-  if (error) throw new ErroreAccesso(error.code)
-  return !data.session
-}
-
-export async function recupera(chi: string) {
-  const ritorno = `${location.origin}/nuova-password`
-  if (chi.includes('@')) {
-    const { error } = await supabase.auth.resetPasswordForEmail(chi.trim(), { redirectTo: ritorno })
-    if (error) throw new ErroreAccesso(error.code)
-    return
-  }
-  await chiama({ azione: 'recupera', username: normalizza(chi), ritorno })
-}
+export const entra = (username: string, password: string) => apriSessione('entra', username, password)
+export const registrati = (username: string, password: string) => apriSessione('registrati', username, password)
 
 export async function cambiaPassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw new ErroreAccesso(error.code)
+}
+
+export type Amico = { id: string; username: string; created_at: string }
+
+/** Solo per chi gestisce l'app: lo controlla anche la funzione sul server. */
+export const amici = async () => (await chiama({ azione: 'amici' })).amici as Amico[]
+export const cambiaPasswordDi = async (id: string, password: string) => {
+  await chiama({ azione: 'cambia', id, password })
+}
+
+export async function sonoGestore() {
+  const { data } = await supabase.from('gestori').select('utente').maybeSingle()
+  return Boolean(data)
 }

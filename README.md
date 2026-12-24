@@ -7,4 +7,6 @@ App di studio con account personali. Vite + React, database e accessi su Supabas
     npm run dev
 
 - `supabase/migrations`: tabelle e regole di accesso ai dati.
-- `supabase/functions/accesso`: accesso e recupero password partendo dallo username.
+- `supabase/functions/accesso`: registrazione e accesso con il solo username, e cambio password dalla pagina Amici.
+
+La pagina Amici la vede solo chi è nella tabella `gestori`, che si modifica dal pannello di Supabase.

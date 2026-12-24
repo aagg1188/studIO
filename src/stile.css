@@ -220,6 +220,17 @@ a.secondario { display: inline-flex; align-items: center; text-decoration: none;
 .dati div { padding: 12px 0; border-bottom: 1px solid var(--bordo); }
 .dati dt { color: var(--tenue); }
 .dati dd { margin: 0; font-weight: 600; font-size: 1.125rem; overflow-wrap: anywhere; }
+.nota { margin: 14px 0 0; color: var(--tenue); font-size: 0.875rem; }
+.scheda p { margin: 14px 0 0; }
+.continua { display: block; margin-top: 4px; color: var(--inchiostro); font-weight: 600; font-size: 0.875rem; }
+.ricomincia { margin-top: 10px; padding: 10px 0; font: 600 0.875rem 'Instrument Sans Variable', sans-serif; color: var(--inchiostro); background: none; border: 0; cursor: pointer; }
+.amici { margin-top: 28px !important; border: 1px solid var(--bordo); border-radius: 6px; background: var(--foglio); }
+.amici li { padding: 16px 20px; }
+.amici li + li { border-top: 1px solid var(--bordo); }
+.amico { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; }
+.amico strong { display: block; font-size: 1.0625rem; }
+.amici form { max-width: 380px; margin: 18px 0 6px; }
+.fatto { margin: 10px 0 0; color: var(--verde); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 @media (max-width: 460px) {
@@ -229,7 +240,9 @@ a.secondario { display: inline-flex; align-items: center; text-decoration: none;
   .quaderno { padding: 14% 8% 0 15%; }
   .etichetta-quaderno { padding: 10px; font-size: 0.8125rem; }
   .etichetta-quaderno strong { font-size: 1.25rem; }
-  .barra { padding-bottom: 32px; }
+  .barra { padding-bottom: 32px; gap: 8px; }
+  .barra nav { gap: 0; }
+  .barra nav a { padding: 10px; }
   .voce { grid-template-columns: 1fr; gap: 6px; }
   .voto { text-align: left; }
 }

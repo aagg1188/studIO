@@ -52,6 +52,28 @@ export async function salvaRisultato(r: Omit<Risultato, 'finito_il'>) {
   if (error) throw error
 }
 
+/** Dove è rimasto un quiz lasciato a metà. Resta su questo dispositivo, separato per account. */
+export type Posto = { posto: number; sbagliate: number[] }
+const chiavePosto = (utente: string, id: string) => `studio:${utente}:${id}`
+
+export function postoSalvato(utente: string, id: string, quanti: number): Posto | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(chiavePosto(utente, id)) ?? 'null') as Posto | null
+    return p && p.posto > 0 && p.posto < quanti && Array.isArray(p.sbagliate) ? p : null
+  } catch {
+    return null
+  }
+}
+
+export function salvaPosto(utente: string, id: string, p: Posto | null) {
+  try {
+    if (p) localStorage.setItem(chiavePosto(utente, id), JSON.stringify(p))
+    else localStorage.removeItem(chiavePosto(utente, id))
+  } catch {
+    // Senza memoria del browser il quiz funziona, solo non riprende da dove era.
+  }
+}
+
 /** Carica dati e tiene insieme attesa ed errore. */
 export function useCarica<T>(carica: () => Promise<T>, chiave: string) {
   const [stato, setStato] = useState<{ chiave: string; dati?: T; errore?: boolean }>({ chiave })

@@ -6,7 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ConSessione, useSessione } from './lib/sessione'
 import { configurato } from './lib/supabase'
-import { Entra, NuovaPassword, Recupera, Registrati } from './pages/Accesso'
+import { Entra, NuovaPassword, Registrati } from './pages/Accesso'
+import { Amici } from './pages/Amici'
 import { Account, Cornice, Materie, PaginaMateria } from './pages/Casa'
 import { Contenuto } from './pages/Contenuto'
 
@@ -25,12 +26,12 @@ function App() {
         <Route path="/materia/:slug" element={<PaginaMateria />} />
         <Route path="/quiz/:id" element={<Contenuto tipo="quiz" />} />
         <Route path="/presentazione/:id" element={<Contenuto tipo="presentazione" />} />
-        {sessione && <Route path="/account" element={<Account sessione={sessione} />} />}
+        <Route path="/account" element={<Account />} />
+        <Route path="/amici" element={<Amici />} />
       </Route>
       <Route path="/entra" element={<SoloOspiti><Entra /></SoloOspiti>} />
       <Route path="/registrati" element={<SoloOspiti><Registrati /></SoloOspiti>} />
-      <Route path="/recupera" element={<SoloOspiti><Recupera /></SoloOspiti>} />
-      <Route path="/nuova-password" element={<NuovaPassword />} />
+      <Route path="/nuova-password" element={sessione ? <NuovaPassword /> : <Navigate to="/entra" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
